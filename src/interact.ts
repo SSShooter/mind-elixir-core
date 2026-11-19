@@ -307,6 +307,10 @@ export const focusNode = function (this: MindElixir, el: Topic) {
 export const cancelFocus = function (this: MindElixir) {
   this.isFocusMode = false
   if (this.tempDirection !== null) {
+    // Capture the focused node BEFORE restoring the full tree: after
+    // `refresh()` it lives somewhere in the restored layout and may be far
+    // off-screen, so `toCenter()` alone would lose the user's target.
+    const focusedNode = this.nodeData
     this.nodeData = this.nodeDataBackup
     this.direction = this.tempDirection
     this.tempDirection = null
@@ -315,7 +319,9 @@ export const cancelFocus = function (this: MindElixir) {
     // `focusNode`: undo must not travel across the focus boundary. Cleared
     // AFTER `refresh()` so the re-baseline snapshot is the restored tree.
     this.clearHistory?.()
-    this.toCenter()
+    const el = focusedNode?.id ? this.findEle(focusedNode.id) : null
+    if (el) this.scrollIntoView(el, true)
+    else this.toCenter()
   }
 }
 /**
