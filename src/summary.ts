@@ -131,7 +131,13 @@ const GAP = 12
 /**
  * Vertical offset from the bottom of the nodes to the summary bracket.
  */
-const BRACKET_OFFSET = 20
+const BRACKET_OFFSET = 28
+
+/**
+ * Gap between the bracket stem and the top of its label in the
+ * top-down layout, giving multi-line labels room to breathe.
+ */
+const DOWN_LABEL_GAP = 8
 
 /**
  * Rebuild the nesting relationship between summaries with a single traversal
@@ -295,7 +301,16 @@ const drawSummary = function (mei: MindElixir, summary: Summary, inner: Summary[
     const y = maxBottom + BRACKET_OFFSET + push
     const mid = (startLeft + endRight) / 2
     path = createPath(`M ${startLeft} ${y - 10} c 0 5 5 10 10 10 L ${endRight - 10} ${y} c 5 0 10 -5 10 -10 M ${mid} ${y} v 10`, strokeColor)
-    text = createLabel(renderedLabel, mid, y + 20, { anchor: 'middle', color: labelColor, dataType: 'summary', svgId: groupId, html: !!mei.markdown })
+    // top-align the label at the stem end so multi-line labels grow downwards
+    // instead of covering the bracket
+    text = createLabel(renderedLabel, mid, y + 10 + DOWN_LABEL_GAP, {
+      anchor: 'middle',
+      valign: 'top',
+      color: labelColor,
+      dataType: 'summary',
+      svgId: groupId,
+      html: !!mei.markdown,
+    })
   } else {
     const offset = !parentObj.parent ? 0 : 10
     const top = startTop + offset
@@ -344,7 +359,7 @@ const drawSummary = function (mei: MindElixir, summary: Summary, inner: Summary[
     const mid = (startLeft + endRight) / 2
     extent = {
       top: y - 10,
-      bottom: y + 20 + labelH / 2,
+      bottom: y + 10 + DOWN_LABEL_GAP + labelH,
       left: Math.min(startLeft, mid - labelW / 2),
       right: Math.max(endRight, mid + labelW / 2),
     }

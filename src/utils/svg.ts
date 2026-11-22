@@ -17,6 +17,11 @@ export interface SvgTextOptions {
    * Only enable this for content produced by a trusted renderer.
    */
   html?: boolean
+  /**
+   * Vertical alignment relative to the anchor y. `top` keeps the label's top
+   * edge at y (labels below a bracket), `middle` centers on y (default).
+   */
+  valign?: 'top' | 'middle'
 }
 
 /**
@@ -42,7 +47,7 @@ export const calculatePrecisePosition = function (element: HTMLElement): void {
 
   // Set final position with actual dimensions
   element.style.left = `${adjustedX}px`
-  element.style.top = `${y - actualHeight / 2}px`
+  element.style.top = data.valign === 'top' ? `${y}px` : `${y - actualHeight / 2}px`
   element.style.visibility = 'visible'
 }
 
@@ -68,6 +73,7 @@ export const createLabel = function (text: string, x: number, y: number, options
   labelDiv.dataset.x = x.toString()
   labelDiv.dataset.y = y.toString()
   labelDiv.dataset.anchor = anchor
+  labelDiv.dataset.valign = options.valign || 'middle'
 
   return labelDiv
 }
