@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.0.4 - 2026-12-21
+
+### Features
+
+- `cancelFocus()` now scrolls the previously focused node into view instead of resetting to the root center.
+
+### Bug Fixes
+
+- Re-sync the browser's native text selection overlay after map transforms while editing (fixing misaligned selection handles on iOS WebKit), and skip the `scrollIntoView` transition while an inline editor is open.
+- Top-align summary labels in the top-down (`DOWN`) layout and increase bracket clearance so multi-line labels no longer overlap the summary bracket.
+
 ## 6.0.3 - 2026-11-17
 
 ### Bug Fixes
