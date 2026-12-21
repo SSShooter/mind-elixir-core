@@ -36,7 +36,11 @@ export const scrollIntoView = function (this: MindElixir, el: HTMLElement, force
     const containerCenterY = containerRect.top + containerRect.height / 2
     const offsetX = elCenterX - containerCenterX
     const offsetY = elCenterY - containerCenterY
-    this.move(-offsetX, -offsetY, true)
+    // While an inline editor is open, skip the 0.3s transform transition so iOS
+    // WebKit's native selection overlay doesn't linger at pre-move coordinates
+    // during the animation before being re-synced.
+    const isEditing = !!this.nodes.querySelector('#input-box')
+    this.move(-offsetX, -offsetY, !isEditing)
   }
 }
 

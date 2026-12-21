@@ -227,6 +227,98 @@ const bindEditorKeydown = function (div: HTMLElement, container: HTMLElement, or
 }
 
 /**
+ * Re-sync the browser's native text selection overlay after the map canvas
+ * moves or scales via CSS `transform`.
+ *
+ * iOS WebKit renders `UITextSelectionView` (the blue highlight and grab
+ * handles) in a native layer that does not automatically follow ancestor CSS
+ * `transform` changes. Removing and re-adding the selection range on the next
+ * animation frame forces WebKit to recompute the overlay geometry at the new
+ * screen coordinates.
+ */
+const bindSelectionTransformSync = function (mei: MindElixir, editor: HTMLElement) {
+  let isComposing = false
+  let scheduleRafId = 0
+  let restoreRafId = 0
+
+  const cancelPending = () => {
+    if (scheduleRafId) {
+      cancelAnimationFrame(scheduleRafId)
+      scheduleRafId = 0
+    }
+    if (restoreRafId) {
+      cancelAnimationFrame(restoreRafId)
+      restoreRafId = 0
+    }
+  }
+
+  const syncSelection = () => {
+    if (isComposing || document.activeElement !== editor) return
+    // Defer while a CSS transform transition is active; transitionend will fire once it settles.
+    if (mei.map.style.transition && mei.map.style.transition !== 'none') return
+
+    cancelPending()
+    scheduleRafId = requestAnimationFrame(() => {
+      scheduleRafId = 0
+      if (isComposing || document.activeElement !== editor) return
+      const sel = window.getSelection()
+      if (!sel || sel.rangeCount === 0) return
+      if (!editor.contains(sel.anchorNode)) return
+
+      const range = sel.getRangeAt(0).cloneRange()
+      sel.removeAllRanges()
+      // Re-add on the following frame so WebKit does not coalesce remove+add
+      // and skip repainting the native selection handles.
+      restoreRafId = requestAnimationFrame(() => {
+        restoreRafId = 0
+        if (isComposing || document.activeElement !== editor) return
+        const currentSel = window.getSelection()
+        if (!currentSel) return
+        editor.getBoundingClientRect()
+        currentSel.removeAllRanges()
+        currentSel.addRange(range)
+      })
+    })
+  }
+
+  const handleTransitionEnd = (e: TransitionEvent) => {
+    if (e.target === mei.map && e.propertyName === 'transform') {
+      syncSelection()
+    }
+  }
+
+  const handleCompositionStart = () => {
+    isComposing = true
+    cancelPending()
+  }
+  const handleCompositionEnd = () => {
+    isComposing = false
+  }
+  const handleInput = () => {
+    // User input updates the DOM and triggers native caret/selection recalculation;
+    // cancel any pending restore so a stale cloned range cannot overwrite the caret.
+    cancelPending()
+  }
+
+  editor.addEventListener('compositionstart', handleCompositionStart)
+  editor.addEventListener('compositionend', handleCompositionEnd)
+  editor.addEventListener('input', handleInput)
+  mei.bus.addListener('move', syncSelection)
+  mei.bus.addListener('scale', syncSelection)
+  mei.map.addEventListener('transitionend', handleTransitionEnd)
+
+  return () => {
+    cancelPending()
+    editor.removeEventListener('compositionstart', handleCompositionStart)
+    editor.removeEventListener('compositionend', handleCompositionEnd)
+    editor.removeEventListener('input', handleInput)
+    mei.bus.removeListener('move', syncSelection)
+    mei.bus.removeListener('scale', syncSelection)
+    mei.map.removeEventListener('transitionend', handleTransitionEnd)
+  }
+}
+
+/**
  * Open the map's inline editor over `host`: a contenteditable div that replaces
  * the visible content while editing. Shared mechanism of node-topic editing
  * ({@link editTopic}) and SVG-label editing (`editSvgText`); the caller
@@ -258,9 +350,11 @@ export const openInlineEditor = function (options: {
   editor.spellcheck = false
   selectText(editor)
   bindEditorKeydown(editor, mei.container, original)
+  const cleanupSelectionSync = bindSelectionTransformSync(mei, editor)
   host.style.opacity = '0'
 
   editor.addEventListener('blur', () => {
+    cleanupSelectionSync()
     // NOTE: Do not use textContent here. Safari requires innerText to properly
     // map <br> tags to \n line breaks for editable content.
     const content = editor.innerText?.trim() || ''
