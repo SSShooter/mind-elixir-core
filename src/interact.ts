@@ -10,7 +10,7 @@ function collectData(instance: MindElixir) {
     nodeData: instance.isFocusMode ? instance.nodeDataBackup : instance.nodeData,
     arrows: instance.arrows,
     summaries: instance.summaries,
-    direction: instance.direction,
+    direction: instance.isFocusMode ? (instance.tempDirection ?? instance.direction) : instance.direction,
     theme: instance.theme,
     compact: instance.compact,
     meta: instance.meta,

@@ -159,3 +159,16 @@ test('Loading a new document while focused drops the stale backup tree', async (
     await page.evaluate(() => (window as any)['#map'].getData().nodeData.children.map((c: any) => c.topic))
   ).toEqual(['Z'])
 })
+
+test('Focus mode - getData keeps the layout direction of the whole diagram', async ({ page, me }) => {
+  const before = await me.getData()
+  expect(before.direction).toBe(2)
+
+  await enterFocus(page, 'Branch 1')
+  const focused = await me.getData()
+  expect(focused.nodeData.topic).toBe('root')
+  expect(focused.direction).toBe(before.direction)
+
+  await exitFocus(page)
+  expect((await me.getData()).direction).toBe(before.direction)
+})
