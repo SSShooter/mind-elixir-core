@@ -20,11 +20,15 @@ interface ParseContext {
 type ParsedLine =
   | { type: 'arrow'; arrow: Arrow }
   | { type: 'summary'; content: string }
+  | { type: 'note'; content: string }
   | { type: 'node'; topic: string; refId?: string; style?: NodeObj['style'] }
 
 export const plaintextExample = `- Root Node
+  > Root node note
   - Child Node 1
     - Child Node 1-1 {"color": "#e87a90", "fontSize": "18px"}
+      > Multi-line note line 1
+      > Multi-line note line 2
     - Child Node 1-2
     - Child Node 1-3
     - }:2 Summary of first two nodes
@@ -53,8 +57,11 @@ export const plaintextExample = `- Root Node
  *
  * Format:
  * - Root node
+ *   > Note for root node
  *   - Child 1
  *     - Child 1-1 [^id1]
+ *       > Line 1 of note
+ *       > Line 2 of note
  *     - Child 1-2 {"color": "#e87a90", "fontSize": "18px", "fontFamily": "Arial"}
  *     - }:2 Summary of first two nodes
  *   - Child 2 [^id2]
@@ -69,7 +76,7 @@ export const plaintextExample = `- Root Node
  * @returns MindElixirData object
  */
 export function plaintextToMindElixir(plaintext: string, rootName = 'Root'): MindElixirData {
-  const lines = plaintext.split('\n').filter(line => line.trim())
+  const lines = plaintext.split(/\r?\n/).filter(line => line.trim())
 
   if (lines.length === 0) {
     throw new Error('Failed to parse plaintext: no root node found')
@@ -112,6 +119,15 @@ export function plaintextToMindElixir(plaintext: string, rootName = 'Root'): Min
     if (parsed.type === 'summary') {
       const summary = parseSummary(parsed.content, parentChildren, parent?.id ?? '')
       if (summary) summaries.push(summary)
+      continue
+    }
+
+    if (parsed.type === 'note') {
+      if (parent) {
+        parent.note = parent.note === undefined ? parsed.content : `${parent.note}\n${parsed.content}`
+      } else {
+        console.warn(`[plaintext] Note line has no parent node, ignored: ${line}`)
+      }
       continue
     }
 
@@ -193,7 +209,16 @@ function parseStyleObject(styleStr: string): NodeObj['style'] | null {
 const unescapeTopic = (topic: string): string => topic.replace(/\\(n|\\|>|\})/g, (_match, ch) => (ch === 'n' ? '\n' : ch))
 
 function parseLine(line: string): ParsedLine {
-  const trimmed = line.trim()
+  const trimmedStart = line.trimStart()
+
+  // Note: indented blockquote line without a leading `- ` (e.g. `  > note` or `  >`).
+  // Checked before stripping `- ` so arrows (`- > [...]`) and topics starting with
+  // `>` (`- > quoted` / `- \> quoted`) keep their existing behavior.
+  if (trimmedStart.startsWith('>')) {
+    return { type: 'note', content: trimmedStart.replace(/^> ?/, '') }
+  }
+
+  const trimmed = trimmedStart.trimEnd()
 
   // First remove the leading dash to get the actual content
   const content = trimmed.replace(/^-\s*/, '')

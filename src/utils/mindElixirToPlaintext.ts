@@ -120,6 +120,12 @@ export function mindElixirToPlaintext(data: MindElixirData): string {
     }
     lines.push(`${indent}- ${parts.join(' ')}`)
 
+    if (tree.node.note) {
+      for (const noteLine of tree.node.note.split(/\r?\n/)) {
+        lines.push(noteLine === '' ? `${childIndent}>` : `${childIndent}> ${noteLine}`)
+      }
+    }
+
     // Slots and children
     for (let i = 0; i <= tree.children.length; i++) {
       for (const el of tree.slots[i]) {

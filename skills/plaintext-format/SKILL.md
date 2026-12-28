@@ -131,7 +131,30 @@ Create summary nodes that visually group previous siblings:
   - }:2 Summary of Node 2 and Node 3
 ```
 
-### 2.5 Complete Example
+### 2.5 Node Notes
+
+Attach single-line or multi-line notes to any node using indented blockquote lines (`>` without a leading `- `):
+
+```text
+- Root
+  > Single-line note for the root node
+  - Node A [^id1]
+    > First line of note
+    > Second line of note
+    >
+    > Paragraph after a blank line
+    > - Bullet lists, > quotes, and } braces inside notes need no escaping
+    - Child of Node A
+```
+
+**Rules:**
+
+- Indent note lines deeper than the node they belong to (2 spaces by convention), without a leading `- `.
+- Unlike links (`- > [^a] >-label-> [^b]`), note lines start directly with `>` (no `- ` prefix).
+- At most one space immediately after `>` is stripped per line (CommonMark blockquote rule), so leading indentation and trailing spaces inside notes are preserved.
+- Represent a blank line inside a multi-line note with a bare `>`.
+
+### 2.6 Complete Example
 
 ```text
 - Project Planning
@@ -293,6 +316,7 @@ function safeParse(plaintext: string): MindElixirData | null {
 | Forward Link       | `> [^id1] (x,y) >-Label-> (x,y) [^id2]` | `> [^a] (10,20) >-leads to-> (-10,-20) [^b]` |
 | Summary (all)      | `} Summary text`            | `} Overview`                  |
 | Summary (N nodes)  | `}:N Summary text`          | `}:3 Last three items`        |
+| Node Note          | `> Note text` (indented, no `-`) | `  > Single or multi-line note` |
 
 ## 8. TypeScript Types
 

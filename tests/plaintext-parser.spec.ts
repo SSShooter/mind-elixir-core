@@ -108,3 +108,119 @@ test('An arrow-like line that does not match the arrow grammar is kept as a node
   expect(result.nodeData.children?.map(n => n.topic)).toEqual(['> not an arrow'])
   expect(result.arrows).toBeUndefined()
 })
+
+test('Single-line and multi-line notes survive the round-trip', () => {
+  const plaintext = [
+    '- Root Node',
+    '  > Root single-line note',
+    '  - Child 1 [^c1] {"color": "#e87a90"}',
+    '    > First line',
+    '    > Second line',
+    '    >',
+    '    > After blank line',
+    '    >   indented code line  ',
+    '    > - bullet inside note',
+    '    > > nested quote',
+    '    > } not a summary',
+    '    > [^c1] >-not an arrow-> [^c2]',
+    '    - Grandchild 1-1',
+    '      > Grandchild note',
+    '  - Child 2 [^c2]',
+    '    - > [^c1] >-Link-> [^c2]',
+    '  - }:2 Summary after noted nodes',
+  ].join('\n')
+
+  const data = plaintextToMindElixir(plaintext)
+
+  expect(data.nodeData.note).toBe('Root single-line note')
+  const [child1, child2] = data.nodeData.children!
+  expect(child1.topic).toBe('Child 1')
+  expect(child1.style).toEqual({ color: '#e87a90' })
+  expect(child1.note).toBe(
+    [
+      'First line',
+      'Second line',
+      '',
+      'After blank line',
+      '  indented code line  ',
+      '- bullet inside note',
+      '> nested quote',
+      '} not a summary',
+      '[^c1] >-not an arrow-> [^c2]',
+    ].join('\n')
+  )
+  expect(child1.children?.[0].topic).toBe('Grandchild 1-1')
+  expect(child1.children?.[0].note).toBe('Grandchild note')
+  expect(child2.note).toBeUndefined()
+  expect(data.arrows?.length).toBe(1)
+  expect(data.arrows?.[0].label).toBe('Link')
+  expect(data.summaries?.length).toBe(1)
+  expect(data.summaries?.[0]).toMatchObject({ start: 0, end: 1, label: 'Summary after noted nodes' })
+
+  const serialized = mindElixirToPlaintext(data)
+  expect(serialized).toBe(
+    [
+      '- Root Node',
+      '  > Root single-line note',
+      '  - Child 1 [^c1] {"color":"#e87a90"}',
+      '    > First line',
+      '    > Second line',
+      '    >',
+      '    > After blank line',
+      '    >   indented code line  ',
+      '    > - bullet inside note',
+      '    > > nested quote',
+      '    > } not a summary',
+      '    > [^c1] >-not an arrow-> [^c2]',
+      '    - Grandchild 1-1',
+      '      > Grandchild note',
+      '  - Child 2 [^c2]',
+      '    - > [^c1] >-Link-> [^c2]',
+      '  - }Summary after noted nodes',
+      '',
+    ].join('\n')
+  )
+  const roundTripped = plaintextToMindElixir(serialized)
+  expect(roundTripped.nodeData.note).toBe(data.nodeData.note)
+  expect(roundTripped.nodeData.children?.[0].note).toBe(child1.note)
+  expect(roundTripped.nodeData.children?.[0].children?.[0].note).toBe('Grandchild note')
+  expect(mindElixirToPlaintext(roundTripped)).toBe(serialized)
+})
+
+test('Notes handle CRLF, leading/trailing empty lines, whitespace-only lines, and orphan notes', () => {
+  const data = {
+    nodeData: {
+      id: 'root',
+      topic: 'Root',
+      note: '\nleading blank\n \ntrailing blank\n',
+      children: [
+        { id: 'a', topic: 'Empty note omitted', note: '' },
+        { id: 'b', topic: 'CRLF note', note: 'line1\r\nline2' },
+      ],
+    },
+  }
+
+  const serialized = mindElixirToPlaintext(data as any)
+  expect(serialized).not.toContain('Empty note omitted\n    >')
+
+  const back = plaintextToMindElixir(serialized.replace(/\n/g, '\r\n'))
+  expect(back.nodeData.note).toBe('\nleading blank\n \ntrailing blank\n')
+  expect(back.nodeData.children?.[0].note).toBeUndefined()
+  expect(back.nodeData.children?.[1].note).toBe('line1\nline2')
+
+  // Orphan note at top level without a parent node is ignored gracefully
+  const withOrphan = plaintextToMindElixir(['> orphan note', '- Root', '  > Real note'].join('\n'))
+  expect(withOrphan.nodeData.topic).toBe('Root')
+  expect(withOrphan.nodeData.note).toBe('Real note')
+})
+
+test('Multiple top-level nodes keep their respective notes under synthetic root', () => {
+  const plaintext = ['- Top 1', '  > Note 1', '- Top 2', '  > Note 2a', '  > Note 2b'].join('\n')
+  const data = plaintextToMindElixir(plaintext)
+  expect(data.nodeData.topic).toBe('Root')
+  expect(data.nodeData.note).toBeUndefined()
+  expect(data.nodeData.children?.map(c => ({ topic: c.topic, note: c.note }))).toEqual([
+    { topic: 'Top 1', note: 'Note 1' },
+    { topic: 'Top 2', note: 'Note 2a\nNote 2b' },
+  ])
+})
