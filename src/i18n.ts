@@ -11,6 +11,7 @@ export type LangPack = {
   linkBidirectional: string
   clickTips: string
   summary: string
+  group?: string
 }
 
 export const cn: LangPack = {
@@ -26,6 +27,7 @@ export const cn: LangPack = {
   linkBidirectional: '双向连接',
   clickTips: '请点击目标节点',
   summary: '摘要',
+  group: '分组',
 }
 
 export const zh_CN = cn
@@ -43,6 +45,7 @@ export const zh_TW: LangPack = {
   linkBidirectional: '雙向連接',
   clickTips: '請點擊目標節點',
   summary: '摘要',
+  group: '分組',
 }
 
 export const en: LangPack = {
@@ -58,6 +61,7 @@ export const en: LangPack = {
   linkBidirectional: 'Bidirectional Link',
   clickTips: 'Please click the target node',
   summary: 'Summary',
+  group: 'Group',
 }
 
 export const ru: LangPack = {
@@ -73,6 +77,7 @@ export const ru: LangPack = {
   linkBidirectional: 'Двунаправленная ссылка',
   clickTips: 'Пожалуйста, нажмите на целевой узел',
   summary: 'Описание',
+  group: 'Группа',
 }
 
 export const ja: LangPack = {
@@ -88,6 +93,7 @@ export const ja: LangPack = {
   linkBidirectional: '双方向リンク',
   clickTips: 'ターゲットノードをクリックしてください',
   summary: '概要',
+  group: 'グループ',
 }
 
 export const pt: LangPack = {
@@ -163,6 +169,7 @@ export const ko: LangPack = {
   linkBidirectional: '양방향 연결',
   clickTips: '대상 노드를 클릭하십시오',
   summary: '요약',
+  group: '그룹',
 }
 
 export const ro: LangPack = {
@@ -223,6 +230,7 @@ export const de: LangPack = {
   linkBidirectional: 'Zweiseitiger Link',
   clickTips: 'Bitte klicken Sie auf den Zielknoten',
   summary: 'Zusammenfassung',
+  group: 'Gruppe',
 }
 
 export const nl: LangPack = {
@@ -283,4 +291,5 @@ export const ar: LangPack = {
   linkBidirectional: 'ربط ثنائي الاتجاه',
   clickTips: 'يرجى النقر على العقدة الهدف',
   summary: 'ملخّص',
+  group: 'مجموعة',
 }

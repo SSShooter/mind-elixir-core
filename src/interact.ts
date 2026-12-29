@@ -10,6 +10,7 @@ function collectData(instance: MindElixir) {
     nodeData: instance.isFocusMode ? instance.nodeDataBackup : instance.nodeData,
     arrows: instance.arrows,
     summaries: instance.summaries,
+    groups: instance.groups,
     direction: instance.isFocusMode ? (instance.tempDirection ?? instance.direction) : instance.direction,
     theme: instance.theme,
     compact: instance.compact,
@@ -68,6 +69,7 @@ export const clearSelection = function (this: MindElixir) {
   this.unselectNodes(this.currentNodes)
   this.unselectSummary()
   this.unselectArrow()
+  this.unselectGroup()
 }
 
 export const stringifyData = function (data: object) {
@@ -507,6 +509,7 @@ export const refresh = function (this: MindElixir, data?: MindElixirData) {
     this.nodeData = data.nodeData
     this.arrows = data.arrows || []
     this.summaries = data.summaries || []
+    this.groups = data.groups || []
     if (data.meta) {
       this.meta = data.meta
     }

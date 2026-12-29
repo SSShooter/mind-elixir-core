@@ -9,7 +9,7 @@ type RestoreMeta = {
   currentSelected: string[]
   currentTarget:
     | {
-        type: 'summary' | 'arrow'
+        type: 'summary' | 'arrow' | 'group'
         value: string
       }
     | {
@@ -29,6 +29,11 @@ const calcCurrentTarget = function (operation: Operation): RestoreMeta['currentT
     case 'removeArrow':
     case 'reshapeArrow':
       return { type: 'arrow', value: operation.target.id }
+    case 'createGroup':
+    case 'finishEditGroup':
+    case 'removeGroup':
+    case 'reshapeGroup':
+      return { type: 'group', value: operation.target.id }
     case 'removeNodes':
     case 'copyNodes':
     case 'moveNodesBefore':
@@ -139,7 +144,7 @@ export default function (mei: MindElixir) {
     const { currentTarget, operation, currentSelected } = meta
     // Deleting on undo / creating on redo means the target is gone — restore
     // the selection that was active before the operation instead.
-    const targetRemoved = operation === 'removeNodes' || operation === 'removeSummary' || operation === 'removeArrow'
+    const targetRemoved = operation === 'removeNodes' || operation === 'removeSummary' || operation === 'removeArrow' || operation === 'removeGroup'
     // Folding never touches the selection (an expander click is not a select), so
     // both directions fall back to the pre-operation selection instead of jumping
     // the selection onto the node that was folded.
@@ -163,11 +168,12 @@ export default function (mei: MindElixir) {
     // summary / arrow: resolve the group element by its id prefix, inside this
     // instance's node container. Ids are only unique within one map, so a
     // document-wide lookup crosses instances when a host renders two maps.
-    const prefix = currentTarget.type === 'summary' ? 's-' : 'a-'
+    const prefix = currentTarget.type === 'summary' ? 's-' : currentTarget.type === 'group' ? 'g-' : 'a-'
     if (shouldSelectTarget) {
       const group = mei.nodes.querySelector<SVGElement>(`#${CSS.escape(prefix + currentTarget.value)}`)
       if (group) {
         if (currentTarget.type === 'summary') mei.selectSummary(group as any)
+        else if (currentTarget.type === 'group') mei.selectGroup(group as any)
         else mei.selectArrow(group as any)
         return
       }

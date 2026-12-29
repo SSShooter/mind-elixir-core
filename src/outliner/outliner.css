@@ -14,16 +14,8 @@
   --rol-drag-indicator: #e1dcff;
   --rol-text-color: #1f2937; /* 普通文字颜色 */
   --rol-bg-color: transparent; /* 背景颜色 */
-  --rol-drag-indicator-10: color-mix(
-    in srgb,
-    var(--rol-drag-indicator) 10%,
-    transparent
-  );
-  --rol-drag-indicator-30: color-mix(
-    in srgb,
-    var(--rol-drag-indicator) 30%,
-    transparent
-  );
+  --rol-drag-indicator-10: color-mix(in srgb, var(--rol-drag-indicator) 10%, transparent);
+  --rol-drag-indicator-30: color-mix(in srgb, var(--rol-drag-indicator) 30%, transparent);
 }
 
 .dark {
@@ -36,16 +28,8 @@
   --rol-drag-indicator: #2563eb;
   --rol-text-color: #f9fafb; /* 暗黑模式普通文字颜色 */
   --rol-bg-color: transparent; /* 暗黑模式背景颜色 */
-  --rol-drag-indicator-10: color-mix(
-    in srgb,
-    var(--rol-drag-indicator) 10%,
-    transparent
-  );
-  --rol-drag-indicator-30: color-mix(
-    in srgb,
-    var(--rol-drag-indicator) 30%,
-    transparent
-  );
+  --rol-drag-indicator-10: color-mix(in srgb, var(--rol-drag-indicator) 10%, transparent);
+  --rol-drag-indicator-30: color-mix(in srgb, var(--rol-drag-indicator) 30%, transparent);
 }
 
 /* Outliner 容器样式 */
@@ -73,7 +57,7 @@
 }
 
 .outline-item-wrapper.drag-over::before {
-  content: '';
+  content: "";
   position: absolute;
   left: 0;
   right: 0;
@@ -84,7 +68,7 @@
 }
 
 .outline-item-wrapper.drag-over-bottom::after {
-  content: '';
+  content: "";
   position: absolute;
   left: 0;
   right: 0;
@@ -150,13 +134,15 @@
      hit test; the expanded/collapsed states below turn events back on and this is
      what they inherit. */
   cursor: pointer;
-  transition: background-color 0.2s, opacity 0.2s;
+  transition:
+    background-color 0.2s,
+    opacity 0.2s;
 }
-.outline-item-collapse-btn[data-state='hidden'] {
+.outline-item-collapse-btn[data-state="hidden"] {
   display: none;
 }
 
-.outline-item-collapse-btn[data-state='expanded'] {
+.outline-item-collapse-btn[data-state="expanded"] {
   pointer-events: auto;
 }
 
@@ -164,7 +150,7 @@
    that opts out of the row's state: it stays up, painted, with the row at rest.
    See "Row controls: state" below for why that override lives here rather than on
    the cluster. */
-.outline-item-collapse-btn[data-state='collapsed'] {
+.outline-item-collapse-btn[data-state="collapsed"] {
   pointer-events: auto;
   opacity: 1;
   background-color: var(--rol-drag-indicator);
@@ -192,7 +178,9 @@
   background-color: var(--rol-primary-color);
   border-radius: 9999px;
   flex-shrink: 0;
-  transition: transform 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
 }
 
 .outline-item-dot-zoomable {
@@ -237,7 +225,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  transition: color 0.15s, background-color 0.15s;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
   max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -350,8 +340,8 @@
 /* Paint, on the same signals as the reveal. The collapsed chevron paints itself
    in its own rule, and hovering it separately would say nothing new — the
    pointer on the glyph is inside the row, so the reveal arms above match too. */
-.outline-item-wrapper:hover .outline-item-collapse-btn[data-state='expanded'],
-.outline-item-wrapper:focus-within .outline-item-collapse-btn[data-state='expanded'],
+.outline-item-wrapper:hover .outline-item-collapse-btn[data-state="expanded"],
+.outline-item-wrapper:focus-within .outline-item-collapse-btn[data-state="expanded"],
 .outline-item-wrapper:hover .outline-item-menu-btn,
 .outline-item-wrapper:focus-within .outline-item-menu-btn {
   background-color: var(--rol-drag-indicator);
@@ -367,7 +357,9 @@
   padding: 0.25rem;
   z-index: 100;
   min-width: 110px;
-  box-shadow: 0 4px 8px -2px rgba(0, 0, 0, 0.12), 0 2px 4px -1px rgba(0, 0, 0, 0.08);
+  box-shadow:
+    0 4px 8px -2px rgba(0, 0, 0, 0.12),
+    0 2px 4px -1px rgba(0, 0, 0, 0.08);
   display: flex;
   flex-direction: column;
   gap: 1px;

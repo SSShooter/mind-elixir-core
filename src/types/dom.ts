@@ -1,4 +1,5 @@
 import type { Arrow } from '../arrow'
+import type { Group } from '../group'
 import type { Summary } from '../summary'
 import type { NodeObj } from './index'
 
@@ -62,4 +63,12 @@ export interface ArrowSvg extends SVGGElement {
 export interface SummarySvg extends SVGGElement {
   summaryObj: Summary
   labelEl?: HTMLDivElement
+}
+
+export interface GroupSvg extends SVGGElement {
+  groupObj: Group
+  labelEl?: HTMLDivElement
+  rect: SVGRectElement
+  highlight: SVGRectElement
+  hotzone: SVGRectElement
 }

@@ -1,4 +1,5 @@
 import type { Arrow } from '../arrow'
+import type { Group } from '../group'
 import type { Summary } from '../summary'
 import type { NodeObj } from '../types/index'
 
@@ -32,6 +33,12 @@ export type ArrowOperation =
       origin: Arrow
     })
 
+export type GroupOperation =
+  | OperationBase<'createGroup' | 'removeGroup' | 'finishEditGroup', Group>
+  | (OperationBase<'reshapeGroup', Group> & {
+      origin: Group
+    })
+
 /**
  * Collapse / expand of a node. `expanded` lives in the node data, so folding is
  * a document change like any other and lands on the undo timeline. `recursive`
@@ -44,7 +51,7 @@ export type ExpandOperation = OperationBase<'expandNode' | 'collapseNode', NodeO
   level?: number
 }
 
-export type Operation = NodeOperation | SummaryOperation | ArrowOperation | ExpandOperation
+export type Operation = NodeOperation | SummaryOperation | ArrowOperation | GroupOperation | ExpandOperation
 export type OperationType = Operation['name']
 
 /** Data mutation events such as node, arrow and summary operations. */
@@ -62,6 +69,8 @@ export type SelectionEventMap = {
   unselectArrow: () => void
   selectSummary: (summary: Summary) => void
   unselectSummary: () => void
+  selectGroup: (group: Group) => void
+  unselectGroup: () => void
 }
 
 /** Viewport and map state events. */

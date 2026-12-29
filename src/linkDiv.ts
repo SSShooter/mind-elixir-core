@@ -146,6 +146,7 @@ const linkDiv = function (this: MindElixir, mainNode?: Wrapper) {
   this.lines.appendChild(mainFrag)
 
   this.labelContainer.innerHTML = ''
+  this.renderGroup()
   this.renderArrow()
   this.renderSummary()
   console.timeEnd('linkDiv')

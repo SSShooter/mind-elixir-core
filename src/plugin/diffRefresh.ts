@@ -77,10 +77,12 @@ export default function (mei: MindElixir) {
     //    leaves `nodeData` untouched, so the op list comes back empty, and an
     //    empty op list means "no node to patch", not "nothing to redraw". `meta`
     //    is truthy-guarded to match `refresh` exactly.
-    const linksChanged = !sameValue(this.arrows, target.arrows) || !sameValue(this.summaries, target.summaries)
+    const linksChanged =
+      !sameValue(this.arrows, target.arrows) || !sameValue(this.summaries, target.summaries) || !sameValue(this.groups, target.groups)
     if (linksChanged) {
       this.arrows = target.arrows || []
       this.summaries = target.summaries || []
+      this.groups = target.groups || []
     }
     if (target.meta) {
       this.meta = target.meta

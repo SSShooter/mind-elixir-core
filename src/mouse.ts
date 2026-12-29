@@ -1,7 +1,7 @@
 import type MindElixir from './index'
 import { createNodeDragState, handleNodeDragStart, handleNodeDragMove, handleNodeDragEnd, handleNodeDragCancel } from './plugin/nodeDraggable'
 import { handleWheelZoom } from './plugin/keypress'
-import type { Expander, ArrowSvg, Topic, SummarySvg } from './types/dom'
+import type { Expander, ArrowSvg, Topic, SummarySvg, GroupSvg } from './types/dom'
 import { getDistance, isTopic, on } from './utils'
 
 export default function (mind: MindElixir) {
@@ -138,12 +138,18 @@ export default function (mind: MindElixir) {
     if (target.closest('#input-box')) return false
 
     const label = target.closest<HTMLElement>('.svg-label')
-    const container = target.closest<HTMLElement>('.topiclinks, .summary')
+    const container = target.closest<HTMLElement>('.topiclinks, .summary, .groups')
 
     const interaction = label
-      ? { type: label.dataset.type, element: document.getElementById(label.dataset.svgId!) }
+      ? {
+          type: label.dataset.type,
+          element: mind.nodes.querySelector<SVGElement>(`#${CSS.escape(label.dataset.svgId!)}`),
+        }
       : container
-        ? { type: container.classList.contains('topiclinks') ? 'arrow' : 'summary', element: target.closest('g') }
+        ? {
+            type: container.classList.contains('topiclinks') ? 'arrow' : container.classList.contains('groups') ? 'group' : 'summary',
+            element: target.closest('g'),
+          }
         : null
 
     if (!interaction?.type || !interaction?.element) return false
@@ -153,6 +159,8 @@ export default function (mind: MindElixir) {
     mind.clearSelection()
     if (type === 'arrow') {
       isDoubleClick ? mind.editArrowLabel(element as ArrowSvg) : mind.selectArrow(element as ArrowSvg)
+    } else if (type === 'group') {
+      isDoubleClick ? mind.editGroup(element as GroupSvg) : mind.selectGroup(element as GroupSvg)
     } else {
       isDoubleClick ? mind.editSummary(element as SummarySvg) : mind.selectSummary(element as SummarySvg)
     }
@@ -273,7 +281,7 @@ export default function (mind: MindElixir) {
             // without immediately deselecting them on pointerdown.
             nodeToDeselect = target as Topic
           } else {
-            if (mind.currentArrow || mind.currentSummary) {
+            if (mind.currentArrow || mind.currentSummary || mind.currentGroup) {
               mind.clearSelection()
             }
             mind.selection?.select(target as Topic)

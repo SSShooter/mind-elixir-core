@@ -1,6 +1,7 @@
 import { type Page, type Locator, expect } from '@playwright/test'
 import type { MindElixirData, Options } from '../src'
 import type MindElixir from '../src'
+import type {} from './global'
 
 export class MindElixirFixture {
   // private m: MindElixir

@@ -1,6 +1,7 @@
 import type MindElixir from '../index'
 import { setAttributes } from '.'
 import type { Arrow } from '../arrow'
+import type { Group } from '../group'
 import type { Summary } from '../summary'
 import type { ArrowSvg } from '../types/dom'
 import { openInlineEditor } from './dom'
@@ -19,9 +20,10 @@ export interface SvgTextOptions {
   html?: boolean
   /**
    * Vertical alignment relative to the anchor y. `top` keeps the label's top
-   * edge at y (labels below a bracket), `middle` centers on y (default).
+   * edge at y (labels below a bracket), `bottom` keeps the label's bottom edge
+   * at y (labels above a frame), `middle` centers on y (default).
    */
-  valign?: 'top' | 'middle'
+  valign?: 'top' | 'middle' | 'bottom'
 }
 
 /**
@@ -47,7 +49,13 @@ export const calculatePrecisePosition = function (element: HTMLElement): void {
 
   // Set final position with actual dimensions
   element.style.left = `${adjustedX}px`
-  element.style.top = data.valign === 'top' ? `${y}px` : `${y - actualHeight / 2}px`
+  if (data.valign === 'top') {
+    element.style.top = `${y}px`
+  } else if (data.valign === 'bottom') {
+    element.style.top = `${y - actualHeight}px`
+  } else {
+    element.style.top = `${y - actualHeight / 2}px`
+  }
   element.style.visibility = 'visible'
 }
 
@@ -188,7 +196,7 @@ export const createArrowGroup = function (
   return g
 }
 
-export const editSvgText = function (mei: MindElixir, textEl: HTMLDivElement, node: Summary | Arrow) {
+export const editSvgText = function (mei: MindElixir, textEl: HTMLDivElement, node: Summary | Arrow | Group) {
   if (!textEl) return
 
   // textEl is now a div element directly
@@ -225,6 +233,13 @@ export const editSvgText = function (mei: MindElixir, textEl: HTMLDivElement, no
         mei.renderSummary()
         mei.bus.fire('operation', {
           name: 'finishEditSummary',
+          target: node,
+        })
+      } else if ('nodeIds' in node) {
+        // a label size change can shift enclosing groups, re-render all of them
+        mei.renderGroup()
+        mei.bus.fire('operation', {
+          name: 'finishEditGroup',
           target: node,
         })
       } else {

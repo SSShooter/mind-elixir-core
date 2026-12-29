@@ -1,6 +1,7 @@
 import type { Topic } from './dom'
 import type { OperationMap, Operations } from '../methods'
 import type { Arrow } from '../arrow'
+import type { Group } from '../group'
 import type { Summary } from '../summary'
 import type { MainLineParams, SubLineParams } from '../utils/generateBranch'
 import type { LangPack } from '../i18n'
@@ -134,7 +135,7 @@ export interface Options<M = any> {
    * If not provided, markdown will be disabled
    * @default undefined
    */
-  markdown?: (markdown: string, obj: NodeObj<M> | Arrow<M> | Summary) => string
+  markdown?: (markdown: string, obj: NodeObj<M> | Arrow<M> | Summary | Group<M>) => string
   /**
    * Image proxy function to handle image URLs, mainly used to solve CORS issues
    * If provided, all image URLs will be processed through this function before setting to img src
@@ -253,6 +254,7 @@ export type MindElixirData<M = any> = {
   nodeData: NodeObj<M>
   arrows?: Arrow<M>[]
   summaries?: Summary[]
+  groups?: Group<M>[]
   direction?: 0 | 1 | 2 | 3
   theme?: Theme<M>
   compact?: boolean

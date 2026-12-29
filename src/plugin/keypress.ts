@@ -172,6 +172,7 @@ export default function (mind: MindElixir, options: boolean | KeypressOptions) {
   const handleRemove = () => {
     if (mind.currentArrow) mind.removeArrow()
     else if (mind.currentSummary) mind.removeSummary(mind.currentSummary.summaryObj.id)
+    else if (mind.currentGroup) mind.removeGroup(mind.currentGroup.groupObj.id)
     else if (mind.currentNodes) {
       mind.removeNodes(mind.currentNodes)
     }
@@ -260,6 +261,8 @@ export default function (mind: MindElixir, options: boolean | KeypressOptions) {
         mind.editSummary(mind.currentSummary)
       } else if (mind.currentArrow) {
         mind.editArrowLabel(mind.currentArrow)
+      } else if (mind.currentGroup) {
+        mind.editGroup(mind.currentGroup)
       } else {
         mind.beginEdit()
       }

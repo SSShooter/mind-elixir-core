@@ -15,6 +15,7 @@ import { changeTheme, changeCompact } from './utils/theme'
 import * as interact from './interact'
 import * as nodeOperation from './nodeOperation'
 import * as arrow from './arrow'
+import * as group from './group'
 import * as summary from './summary'
 
 export type OperationMap = typeof nodeOperation
@@ -75,6 +76,7 @@ const methods = {
   ...(nodeOperationHooked as NodeOperation),
   ...arrow,
   ...summary,
+  ...group,
   async init(this: MindElixir, data: MindElixirData) {
     if (this.pluginsInitialized) return
 
@@ -94,7 +96,9 @@ const methods = {
     fillParent(this.nodeData)
     this.arrows = data.arrows || []
     this.summaries = data.summaries || []
+    this.groups = data.groups || []
     this.tidyArrow()
+    this.tidyGroup()
     this.container.style.opacity = '0'
     this.layout()
     // Set the flag *before* the first await: everything above is synchronous,
@@ -144,9 +148,11 @@ const methods = {
     this.nodeData = undefined
     this.arrows = undefined
     this.summaries = undefined
+    this.groups = undefined
     this.currentArrow = undefined
     this.currentNodes = undefined
     this.currentSummary = undefined
+    this.currentGroup = undefined
     this.theme = undefined
     this.direction = undefined
     this.bus = undefined
@@ -162,6 +168,7 @@ const methods = {
     this.nodes = undefined
     this.root = undefined
     this.summarySvg = undefined
+    this.groupSvg = undefined
     this.labelContainer = undefined
     // Everything below holds onto the diagram itself or the whole instance, so
     // leaving any of them behind keeps detached DOM and full data trees alive.

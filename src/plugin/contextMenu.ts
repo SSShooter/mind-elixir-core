@@ -48,6 +48,7 @@ export default function (mind: MindElixir, option: true | ContextMenuOption) {
   const link = createLi('cm-link', lang.link, '')
   const linkBidirectional = createLi('cm-link-bidirectional', lang.linkBidirectional, '')
   const summary = createLi('cm-summary', lang.summary, '')
+  const group = createLi('cm-group', lang.group || en.group!, '')
 
   const menuUl = document.createElement('ul')
   menuUl.className = 'menu-list'
@@ -62,6 +63,7 @@ export default function (mind: MindElixir, option: true | ContextMenuOption) {
   menuUl.appendChild(up)
   menuUl.appendChild(down)
   menuUl.appendChild(summary)
+  menuUl.appendChild(group)
   if (option.link) {
     menuUl.appendChild(link)
     menuUl.appendChild(linkBidirectional)
@@ -223,6 +225,11 @@ export default function (mind: MindElixir, option: true | ContextMenuOption) {
     mind.createSummary()
     mind.unselectNodes(mind.currentNodes)
   }
+  group.onclick = () => {
+    menuContainer.hidden = true
+    mind.createGroup()
+    mind.unselectNodes(mind.currentNodes)
+  }
   return () => {
     // maybe useful?
     add_child.onclick = null
@@ -235,6 +242,7 @@ export default function (mind: MindElixir, option: true | ContextMenuOption) {
     down.onclick = null
     link.onclick = null
     summary.onclick = null
+    group.onclick = null
     menuContainer.onclick = null
     mind.container.oncontextmenu = null
     cancelPendingLink()

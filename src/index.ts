@@ -19,8 +19,9 @@ import type {
   Before,
   ExpandNodeOptions,
 } from './types/index'
-import type { Topic, ArrowSvg, SummarySvg, Wrapper, Parent, Children } from './types/dom'
+import type { Topic, ArrowSvg, SummarySvg, GroupSvg, Wrapper, Parent, Children } from './types/dom'
 import type { Arrow, ArrowOptions } from './arrow'
+import type { Group, GroupOptions, GroupStyle } from './group'
 import type { Summary, SummaryOptions } from './summary'
 import type { ContextMenuOption } from './plugin/contextMenu'
 import type { MainLineParams, SubLineParams } from './utils/generateBranch'
@@ -92,7 +93,7 @@ class MindElixir<M = any> {
   // are contributed by the merged `interface MindElixir extends Options` below.
   declare el: HTMLElement
   declare theme: ResolvedTheme<M>
-  declare markdown?: (markdown: string, obj: NodeObj<M> | Arrow<M> | Summary) => string
+  declare markdown?: (markdown: string, obj: NodeObj<M> | Arrow<M> | Summary | Group<M>) => string
   declare imageProxy?: (url: string) => string
 
   // Runtime state
@@ -104,9 +105,11 @@ class MindElixir<M = any> {
   declare nodeData: NodeObj<M>
   declare arrows: Arrow<M>[]
   declare summaries: Summary[]
+  declare groups: Group<M>[]
   declare currentNodes: Topic<M>[]
   declare currentSummary: SummarySvg | null
   declare currentArrow: ArrowSvg | null
+  declare currentGroup: GroupSvg | null
   declare scaleVal: number
   declare tempDirection: 0 | 1 | 2 | 3 | null
   declare meta?: Record<string, any>
@@ -118,6 +121,7 @@ class MindElixir<M = any> {
   declare nodes: HTMLElement
   declare lines: SVGElement
   declare summarySvg: SVGElement
+  declare groupSvg: SVGElement
   declare linkController: SVGElement
   declare labelContainer: HTMLElement // Container for SVG labels
   declare P2: HTMLElement
@@ -205,6 +209,15 @@ class MindElixir<M = any> {
   declare init: (data: MindElixirData<M>) => Promise<Error | undefined>
   declare destroy: () => void
   declare enableMobileMultiSelect: (enable: boolean) => void
+  declare renderGroup: () => void
+  declare createGroup: (nodes?: Topic<M>[], options?: GroupOptions) => void
+  declare createGroupFrom: (group: Omit<Group, 'id'>) => void
+  declare removeGroup: (id?: string) => void
+  declare selectGroup: (el: GroupSvg) => void
+  declare unselectGroup: () => void
+  declare editGroup: (el: GroupSvg) => void
+  declare reshapeGroup: (group: Group, patchData: Partial<Group>) => void
+  declare tidyGroup: () => void
   declare createSummary: (options?: SummaryOptions) => void
   declare createSummaryFrom: (summary: Omit<Summary, 'id'>) => void
   declare removeSummary: (id: string) => void
@@ -343,6 +356,8 @@ class MindElixir<M = any> {
     // this.parentMap = {} // deal with large amount of nodes
     this.currentNodes = [] // selected <tpc/> elements
     this.currentArrow = null // the selected link svg element
+    this.currentSummary = null
+    this.currentGroup = null
     this.scaleVal = 1
     this.tempDirection = null
     this.mobileMultiSelect = mobileMultiSelect ?? false
@@ -371,6 +386,7 @@ class MindElixir<M = any> {
 
     this.lines = createLinkSvg('lines') // main link container
     this.summarySvg = createLinkSvg('summary') // summary container
+    this.groupSvg = createLinkSvg('groups') // group frame container
 
     this.linkController = createLinkSvg('linkcontroller') // bezier controller container
     this.P2 = document.createElement('div') // bezier P2
@@ -430,3 +446,4 @@ export type * from './types/index'
 export type * from './types/dom'
 export type { ItemOperation, OutlinerI18n, OutlinerOptions } from './outliner'
 export type { HistoryEntry, HistoryDirection, DocRestorer } from './utils/historyStack'
+export type { Group, GroupOptions, GroupStyle } from './group'
