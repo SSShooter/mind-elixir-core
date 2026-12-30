@@ -38,7 +38,7 @@ A topic that starts with `>` or `}` would be read as a link or summary line. Esc
   - \} closing brace
 ```
 
-Backslashes (`\\`) and line breaks (`\n`) inside a topic are escaped the same way when exporting, and restored on import.
+Backslashes (`\\`) and line breaks (`\n`) inside a topic are escaped the same way when exporting, and restored on import. A literal reference-like suffix must also be escaped, e.g. `- Read \[^note]`, to keep `Read [^note]` as the topic rather than assigning a reference ID.
 
 ## 2. Advanced Features
 

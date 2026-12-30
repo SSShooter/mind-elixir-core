@@ -240,6 +240,13 @@ const unescapeTopic = (topic: string): string => topic.replace(/\\(n|\\|>|\}|\[)
 
 const unescapeGroupLabel = (label: string): string => label.replace(/\\(n|\\)/g, (_match, ch) => (ch === 'n' ? '\n' : ch))
 
+// A backslash escapes the marker unless it is itself escaped.
+function isEscaped(text: string, index: number): boolean {
+  let backslashes = 0
+  for (let i = index - 1; i >= 0 && text[i] === '\\'; i--) backslashes++
+  return backslashes % 2 === 1
+}
+
 function parseLine(line: string): ParsedLine {
   const trimmedStart = line.trimStart()
 
@@ -292,7 +299,7 @@ function parseLine(line: string): ParsedLine {
   // Extract reference ID: [^id]
   // We match from the end to avoid matching footnotes inside the topic text
   const refMatch = nodeContent.match(/\s*\[\^([\w-]+)\]\s*$/)
-  if (refMatch) {
+  if (refMatch && !isEscaped(nodeContent, nodeContent.lastIndexOf('[^'))) {
     refId = refMatch[1]
     nodeContent = nodeContent.substring(0, nodeContent.length - refMatch[0].length).trim()
   }
