@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.1.0 - 2026-12-30
+
+### Features
+
+- Add node groups: enclose any set of nodes in a titled, colored frame from the context menu or via `createGroup`, `createGroupFrom`, `reshapeGroup` and `removeGroup`.
+- Plaintext format now supports node notes and groups.
+
+### Bug Fixes
+
+- `getData()` now keeps the diagram's direction while focus mode is active.
+
 ## 6.0.4 - 2026-12-21
 
 ### Features
