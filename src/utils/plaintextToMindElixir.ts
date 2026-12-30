@@ -1,5 +1,6 @@
 import type { MindElixirData, NodeObj } from '../types'
 import type { Arrow } from '../arrow'
+import type { Group, GroupStyle } from '../group'
 import type { Summary } from '../summary'
 import { generateUUID } from '.'
 
@@ -12,13 +13,20 @@ export interface ArrowPlaintextMeta {
   index: number
 }
 
+export interface GroupPlaintextMeta {
+  parentId: string | null
+  index: number
+}
+
 interface ParseContext {
   arrowLines: { arrow: Arrow; parentId: string | null; index: number }[]
+  groupLines: { group: Group; parentId: string | null; index: number }[]
   nodeIdMap: Map<string, string> // maps [^id] to actual node id
 }
 
 type ParsedLine =
   | { type: 'arrow'; arrow: Arrow }
+  | { type: 'group'; group: Group }
   | { type: 'summary'; content: string }
   | { type: 'note'; content: string }
   | { type: 'node'; topic: string; refId?: string; style?: NodeObj['style'] }
@@ -48,6 +56,8 @@ export const plaintextExample = `- Root Node
     - Child Node 4-3 [^id8]
     - } Summary of all previous nodes
     - Child Node 4-4
+    - [^id6,^id7] Group Label
+    - [^id8]* Subtree Group {"stroke": "#e87a90", "padding": 16}
 - > [^node-2-1] <-Link position is not restricted, as long as the id can be found during rendering-> [^id8]
 
 `
@@ -66,6 +76,8 @@ export const plaintextExample = `- Root Node
  *     - }:2 Summary of first two nodes
  *   - Child 2 [^id2]
  *     - > [^id1] <-label-> [^id2]
+ *     - [^id1,^id2] Group label {"stroke": "#e87a90", "padding": 16}
+ *     - [^id1]* Subtree group label
  *
  * When the plaintext contains more than one top-level node, a synthetic root
  * node is automatically created to wrap them as first-level children.
@@ -84,6 +96,7 @@ export function plaintextToMindElixir(plaintext: string, rootName = 'Root'): Min
 
   const context: ParseContext = {
     arrowLines: [],
+    groupLines: [],
     nodeIdMap: new Map(),
   }
 
@@ -110,6 +123,15 @@ export function plaintextToMindElixir(plaintext: string, rootName = 'Root'): Min
     if (parsed.type === 'arrow') {
       context.arrowLines.push({
         arrow: parsed.arrow,
+        parentId: parent?.id ?? null,
+        index: parentChildren.length,
+      })
+      continue
+    }
+
+    if (parsed.type === 'group') {
+      context.groupLines.push({
+        group: parsed.group,
         parentId: parent?.id ?? null,
         index: parentChildren.length,
       })
@@ -179,10 +201,18 @@ export function plaintextToMindElixir(plaintext: string, rootName = 'Root'): Min
     return arrow
   })
 
+  // Process groups (deferred because they depend on nodeIdMap which is built during the pass)
+  const groups = context.groupLines.map(({ group, parentId, index }) => {
+    group.nodeIds = Array.from(new Set(group.nodeIds.map(id => context.nodeIdMap.get(id) ?? id)))
+    group.metadata = { parentId, index } as GroupPlaintextMeta
+    return group
+  })
+
   return {
     nodeData: rootNode,
     arrows: arrows.length > 0 ? arrows : undefined,
     summaries: summaries.length > 0 ? summaries : undefined,
+    groups: groups.length > 0 ? groups : undefined,
   }
 }
 
@@ -206,7 +236,9 @@ function parseStyleObject(styleStr: string): NodeObj['style'] | null {
 }
 
 /** Inverse of `escapeTopic`: restore escaped line breaks, backslashes and structural markers. */
-const unescapeTopic = (topic: string): string => topic.replace(/\\(n|\\|>|\})/g, (_match, ch) => (ch === 'n' ? '\n' : ch))
+const unescapeTopic = (topic: string): string => topic.replace(/\\(n|\\|>|\}|\[)/g, (_match, ch) => (ch === 'n' ? '\n' : ch))
+
+const unescapeGroupLabel = (label: string): string => label.replace(/\\(n|\\)/g, (_match, ch) => (ch === 'n' ? '\n' : ch))
 
 function parseLine(line: string): ParsedLine {
   const trimmedStart = line.trimStart()
@@ -233,6 +265,10 @@ function parseLine(line: string): ParsedLine {
   } else if (content.startsWith('}')) {
     // Summary: }:2 label or } label
     return { type: 'summary', content: content.substring(1).trim() }
+  } else if (content.startsWith('[^')) {
+    // Group: [^id1,^id2] label {...} or [^id1,^id2]* label {...}
+    const group = parseGroup(content)
+    if (group) return { type: 'group', group }
   }
 
   // Regular node: Node text [^id] {color: #hex}
@@ -353,5 +389,58 @@ function parseSummary(content: string, siblings: NodeObj[], parentId: string): S
     parent: parentId,
     start,
     end,
+  }
+}
+
+function parseGroup(content: string): Group | null {
+  // Format: [^id1,^id2] label {"stroke": "#hex", "padding": 16}
+  // With subtree: [^id1,^id2]* label {"stroke": "#hex"}
+  const match = content.match(/^\[(\^[\w-]+(?:\s*,\s*\^[\w-]+)*)\](\*)?(?:\s+([\s\S]*))?$/)
+  if (!match) return null
+
+  const nodeIds = match[1].split(',').map(part => part.trim().slice(1))
+  let includeSubtree: boolean | undefined = match[2] === '*' ? true : undefined
+  let rest = (match[3] ?? '').trim()
+  let padding: number | undefined
+  let style: GroupStyle | undefined
+
+  const jsonMatch = rest.match(/(?:^|\s)(\{[^}]+\})\s*$/)
+  if (jsonMatch) {
+    const parsed = parseGroupOptions(jsonMatch[1])
+    if (parsed) {
+      rest = rest.substring(0, rest.length - jsonMatch[0].length).trim()
+      if (typeof parsed.padding === 'number') {
+        padding = parsed.padding
+      }
+      if (includeSubtree === undefined && typeof parsed.includeSubtree === 'boolean') {
+        includeSubtree = parsed.includeSubtree
+      }
+      const { padding: _p, includeSubtree: _i, ...restStyle } = parsed
+      if (Object.keys(restStyle).length > 0) {
+        style = restStyle as GroupStyle
+      }
+    }
+  }
+
+  return {
+    id: generateUUID(),
+    label: unescapeGroupLabel(rest),
+    nodeIds,
+    ...(includeSubtree !== undefined ? { includeSubtree } : {}),
+    ...(padding !== undefined ? { padding } : {}),
+    ...(style ? { style } : {}),
+  }
+}
+
+function parseGroupOptions(optionsStr: string): Record<string, unknown> | null {
+  try {
+    const parsed = JSON.parse(optionsStr)
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>
+    }
+    return null
+  } catch {
+    console.warn(`[plaintext] Invalid group options (must be valid JSON), ignored: ${optionsStr}`)
+    return null
   }
 }

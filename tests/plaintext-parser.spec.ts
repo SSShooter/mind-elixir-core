@@ -224,3 +224,145 @@ test('Multiple top-level nodes keep their respective notes under synthetic root'
     { topic: 'Top 2', note: 'Note 2a\nNote 2b' },
   ])
 })
+
+test('Groups with refs, includeSubtree (*), styles, padding, and round-trip', () => {
+  const plaintext = [
+    '- Root',
+    '  - Branch A',
+    '    - Node A1 [^a1]',
+    '    - Node A2 [^a2]',
+    '    - [^a1, ^a2] Core Pair',
+    '  - Branch B [^b]',
+    '    - Node B1 [^b1]',
+    '    - [^b]* Whole Branch B {"stroke": "#e87a90", "padding": 16}',
+    '  - [^a1,^b1]* Cross Branch {"fill": "rgba(0,0,0,0.05)", "borderRadius": 12}',
+    '  - [^a2]',
+    '  - [^a1,^a2] {"stroke": "#3366ff"}',
+    '- [^a1,^b]* Root Level Group',
+  ].join('\n')
+
+  const data = plaintextToMindElixir(plaintext)
+  const branchA = data.nodeData.children![0]
+  const branchB = data.nodeData.children![1]
+  const a1 = branchA.children![0]
+  const a2 = branchA.children![1]
+  const b1 = branchB.children![0]
+
+  expect(data.groups?.length).toBe(6)
+  expect(data.groups?.[0]).toMatchObject({
+    label: 'Core Pair',
+    nodeIds: [a1.id, a2.id],
+  })
+  expect(data.groups?.[0].includeSubtree).toBeUndefined()
+
+  expect(data.groups?.[1]).toMatchObject({
+    label: 'Whole Branch B',
+    nodeIds: [branchB.id],
+    includeSubtree: true,
+    padding: 16,
+    style: { stroke: '#e87a90' },
+  })
+
+  expect(data.groups?.[2]).toMatchObject({
+    label: 'Cross Branch',
+    nodeIds: [a1.id, b1.id],
+    includeSubtree: true,
+    style: { fill: 'rgba(0,0,0,0.05)', borderRadius: 12 },
+  })
+
+  expect(data.groups?.[3]).toMatchObject({
+    label: '',
+    nodeIds: [a2.id],
+  })
+
+  expect(data.groups?.[4]).toMatchObject({
+    label: '',
+    nodeIds: [a1.id, a2.id],
+    style: { stroke: '#3366ff' },
+  })
+
+  expect(data.groups?.[5]).toMatchObject({
+    label: 'Root Level Group',
+    nodeIds: [a1.id, branchB.id],
+    includeSubtree: true,
+  })
+
+  const serialized = mindElixirToPlaintext(data)
+  expect(serialized).toBe(
+    [
+      '- Root',
+      '  - Branch A',
+      '    - Node A1 [^a1]',
+      '    - Node A2 [^a2]',
+      '    - [^a1,^a2] Core Pair',
+      '  - Branch B [^b]',
+      '    - Node B1 [^b1]',
+      '    - [^b]* Whole Branch B {"padding":16,"stroke":"#e87a90"}',
+      '  - [^a1,^b1]* Cross Branch {"fill":"rgba(0,0,0,0.05)","borderRadius":12}',
+      '  - [^a2]',
+      '  - [^a1,^a2] {"stroke":"#3366ff"}',
+      '- [^a1,^b]* Root Level Group',
+      '',
+    ].join('\n')
+  )
+
+  const roundTripped = plaintextToMindElixir(serialized)
+  expect(mindElixirToPlaintext(roundTripped)).toBe(serialized)
+})
+
+test('Group edge cases: JSON includeSubtree fallback, multiline label, dedupe, and non-group topics', () => {
+  const plaintext = [
+    '- Root',
+    '  - Child 1 [^c1]',
+    '  - Child 2 [^c2]',
+    '  - [TODO] Regular node',
+    '  - [^c1]nospace Regular node',
+    '  - [^c1, invalid] Regular node',
+    '  - [^c1,^c1] Deduped {"includeSubtree": true, "stroke": "#111"}',
+  ].join('\n')
+
+  const data = plaintextToMindElixir(plaintext)
+  expect(data.nodeData.children?.map(n => n.topic)).toEqual([
+    'Child 1',
+    'Child 2',
+    '[TODO] Regular node',
+    '[^c1]nospace Regular node',
+    '[^c1, invalid] Regular node',
+  ])
+  expect(data.groups?.length).toBe(1)
+  expect(data.groups?.[0].nodeIds).toEqual([data.nodeData.children![0].id])
+  expect(data.groups?.[0].includeSubtree).toBe(true)
+  expect(data.groups?.[0].style).toEqual({ stroke: '#111' })
+
+  // Serializing normalizes JSON includeSubtree: true to `*`
+  const serialized = mindElixirToPlaintext(data)
+  expect(serialized).toContain('  - [^c1]* Deduped {"stroke":"#111"}')
+
+  // Topics starting with `[^` and multi-line group labels survive round-trip from MindElixirData
+  const raw = {
+    nodeData: {
+      id: 'r',
+      topic: 'Root',
+      children: [
+        { id: 'n1', topic: '[^1] Footnote-like topic' },
+        { id: 'n2', topic: 'Plain' },
+      ],
+    },
+    groups: [
+      {
+        id: 'g1',
+        label: 'Line 1\nLine 2',
+        nodeIds: ['n1', 'n2'],
+        includeSubtree: true,
+      },
+    ],
+  }
+  const text = mindElixirToPlaintext(raw as any)
+  const back = plaintextToMindElixir(text)
+  expect(back.nodeData.children?.map(n => n.topic)).toEqual(['[^1] Footnote-like topic', 'Plain'])
+  expect(back.groups?.length).toBe(1)
+  expect(back.groups?.[0].label).toBe('Line 1\nLine 2')
+  expect(back.groups?.[0].includeSubtree).toBe(true)
+  expect(back.groups?.[0].nodeIds).toEqual(back.nodeData.children?.map(n => n.id))
+  expect(mindElixirToPlaintext(back)).toBe(text)
+})
