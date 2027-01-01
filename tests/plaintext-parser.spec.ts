@@ -398,3 +398,49 @@ test('Group edge cases: JSON includeSubtree fallback, multiline label, dedupe, a
   expect(back.groups?.[0].nodeIds).toEqual(back.nodeData.children?.map(n => n.id))
   expect(mindElixirToPlaintext(back)).toBe(text)
 })
+
+test('Literal opening braces in group labels survive plaintext round-trip', () => {
+  const groups = [
+    { label: 'Phase A {"stroke":"#d00"}' },
+    { label: '{"padding":16}' },
+    { label: 'Planning flag {"includeSubtree":true}' },
+    { label: 'Review { draft', padding: 12, style: { stroke: '#0a0' } },
+    { label: 'Phase A {"stroke":"#d00"}', padding: 12, style: { stroke: '#0a0' }, includeSubtree: true },
+    { label: 'Paint {"fill":"red"} {"stroke":"#d00"}' },
+    { label: 'Line 1\nLine 2' },
+    { label: 'path\\{"stroke":"#d00"}' },
+    { label: 'path\\\\ {"stroke":"#d00"}' },
+    { label: 'Этап {"stroke": "#0a0"}' },
+    { label: 'Use {draft} then finalize', style: { stroke: '#0a0' } },
+  ]
+  const raw = {
+    nodeData: {
+      id: 'r',
+      topic: 'Root',
+      children: [
+        { id: 'a', topic: 'A' },
+        { id: 'b', topic: 'B' },
+      ],
+    },
+    groups: groups.map((group, i) => ({ id: String(i), nodeIds: ['a', 'b'], ...group })),
+  }
+
+  const text = mindElixirToPlaintext(raw as any)
+  const back = plaintextToMindElixir(text)
+  expect(back.groups?.map(group => group.label)).toEqual(groups.map(group => group.label))
+  expect(back.groups?.map(group => group.style)).toEqual(groups.map(group => group.style))
+  expect(back.groups?.map(group => group.padding)).toEqual(groups.map(group => group.padding))
+  expect(back.groups?.map(group => group.includeSubtree)).toEqual(groups.map(group => group.includeSubtree))
+  for (const group of back.groups ?? []) {
+    expect(group.nodeIds).toEqual(back.nodeData.children?.map(node => node.id))
+  }
+  expect(mindElixirToPlaintext(back)).toBe(text)
+})
+
+test('An escaped group label is literal but unescaped options still work', () => {
+  const text = ['- Root', '  - A [^a]', '  - ] ^a: \\{"padding":16} {"stroke":"#0a0"}'].join('\n')
+  const result = plaintextToMindElixir(text)
+  expect(result.groups?.[0].label).toBe('{"padding":16}')
+  expect(result.groups?.[0].style).toEqual({ stroke: '#0a0' })
+  expect(result.groups?.[0].padding).toBeUndefined()
+})
