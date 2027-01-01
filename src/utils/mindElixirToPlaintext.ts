@@ -35,7 +35,8 @@ export const escapeTopic = (topic: string): string =>
     .replace(/(\[\^[\w-]+\])(?=\s*$)/, '\\$1')
     .replace(/^(\s*)([>}\]])/, '$1\\$2')
 
-const escapeGroupLabel = (label: string): string => label.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n')
+// An opening brace in a label must not start a group options block.
+const escapeGroupLabel = (label: string): string => label.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/\{/g, '\\{')
 
 function formatGroup(group: Group, getRefId: (id: string) => string): string {
   const prefix = group.includeSubtree ? ']*' : ']'

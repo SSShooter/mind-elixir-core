@@ -40,6 +40,8 @@ A topic that starts with `>` or `}` would be read as a link or summary line. Esc
 
 Backslashes (`\\`) and line breaks (`\n`) inside a topic are escaped the same way when exporting, and restored on import. A literal reference-like suffix must also be escaped, e.g. `- Read \[^note]`, to keep `Read [^note]` as the topic rather than assigning a reference ID.
 
+In group labels (e.g. `- ] ^id: Group label`), escape an opening brace as `\{` when it is literal text rather than the beginning of group options. Export applies this escaping automatically, and import restores the original brace. Real options after the label remain unescaped.
+
 ## 2. Advanced Features
 
 ### 2.1 Node References (IDs)
