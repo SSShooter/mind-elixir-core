@@ -231,14 +231,14 @@ test('Groups with refs, includeSubtree (*), styles, padding, and round-trip', ()
     '  - Branch A',
     '    - Node A1 [^a1]',
     '    - Node A2 [^a2]',
-    '    - [^a1, ^a2] Core Pair',
+    '    - ] ^a1, ^a2: Core Pair',
     '  - Branch B [^b]',
     '    - Node B1 [^b1]',
-    '    - [^b]* Whole Branch B {"stroke": "#e87a90", "padding": 16}',
-    '  - [^a1,^b1]* Cross Branch {"fill": "rgba(0,0,0,0.05)", "borderRadius": 12}',
-    '  - [^a2]',
-    '  - [^a1,^a2] {"stroke": "#3366ff"}',
-    '- [^a1,^b]* Root Level Group',
+    '    - ]* ^b: Whole Branch B {"stroke": "#e87a90", "padding": 16}',
+    '  - ]* ^a1,^b1: Cross Branch {"fill": "rgba(0,0,0,0.05)", "borderRadius": 12}',
+    '  - ] ^a2',
+    '  - ] ^a1,^a2 {"stroke": "#3366ff"}',
+    '- ]* ^a1,^b: Root Level Group',
   ].join('\n')
 
   const data = plaintextToMindElixir(plaintext)
@@ -294,14 +294,14 @@ test('Groups with refs, includeSubtree (*), styles, padding, and round-trip', ()
       '  - Branch A',
       '    - Node A1 [^a1]',
       '    - Node A2 [^a2]',
-      '    - [^a1,^a2] Core Pair',
+      '    - ] ^a1,^a2: Core Pair',
       '  - Branch B [^b]',
       '    - Node B1 [^b1]',
-      '    - [^b]* Whole Branch B {"padding":16,"stroke":"#e87a90"}',
-      '  - [^a1,^b1]* Cross Branch {"fill":"rgba(0,0,0,0.05)","borderRadius":12}',
-      '  - [^a2]',
-      '  - [^a1,^a2] {"stroke":"#3366ff"}',
-      '- [^a1,^b]* Root Level Group',
+      '    - ]* ^b: Whole Branch B {"padding":16,"stroke":"#e87a90"}',
+      '  - ]* ^a1,^b1: Cross Branch {"fill":"rgba(0,0,0,0.05)","borderRadius":12}',
+      '  - ] ^a2',
+      '  - ] ^a1,^a2 {"stroke":"#3366ff"}',
+      '- ]* ^a1,^b: Root Level Group',
       '',
     ].join('\n')
   )
@@ -316,9 +316,11 @@ test('Group edge cases: JSON includeSubtree fallback, multiline label, dedupe, a
     '  - Child 1 [^c1]',
     '  - Child 2 [^c2]',
     '  - [TODO] Regular node',
-    '  - [^c1]nospace Regular node',
-    '  - [^c1, invalid] Regular node',
-    '  - [^c1,^c1] Deduped {"includeSubtree": true, "stroke": "#111"}',
+    '  - [^1] Footnote-like topic',
+    '  - ]nospace Regular node',
+    '  - ] ^c1, invalid: Regular node',
+    '  - ] ^c1 missing colon',
+    '  - ] ^c1,^c1: Deduped {"includeSubtree": true, "stroke": "#111"}',
   ].join('\n')
 
   const data = plaintextToMindElixir(plaintext)
@@ -326,8 +328,10 @@ test('Group edge cases: JSON includeSubtree fallback, multiline label, dedupe, a
     'Child 1',
     'Child 2',
     '[TODO] Regular node',
-    '[^c1]nospace Regular node',
-    '[^c1, invalid] Regular node',
+    '[^1] Footnote-like topic',
+    ']nospace Regular node',
+    '] ^c1, invalid: Regular node',
+    '] ^c1 missing colon',
   ])
   expect(data.groups?.length).toBe(1)
   expect(data.groups?.[0].nodeIds).toEqual([data.nodeData.children![0].id])
@@ -336,16 +340,16 @@ test('Group edge cases: JSON includeSubtree fallback, multiline label, dedupe, a
 
   // Serializing normalizes JSON includeSubtree: true to `*`
   const serialized = mindElixirToPlaintext(data)
-  expect(serialized).toContain('  - [^c1]* Deduped {"stroke":"#111"}')
+  expect(serialized).toContain('  - ]* ^c1: Deduped {"stroke":"#111"}')
 
-  // Topics starting with `[^` and multi-line group labels survive round-trip from MindElixirData
+  // Topics starting with `]` or `[^` and multi-line group labels survive round-trip from MindElixirData
   const raw = {
     nodeData: {
       id: 'r',
       topic: 'Root',
       children: [
         { id: 'n1', topic: '[^1] Footnote-like topic' },
-        { id: 'n2', topic: 'Plain' },
+        { id: 'n2', topic: '] ^n1: Looks like a group' },
       ],
     },
     groups: [
@@ -359,7 +363,7 @@ test('Group edge cases: JSON includeSubtree fallback, multiline label, dedupe, a
   }
   const text = mindElixirToPlaintext(raw as any)
   const back = plaintextToMindElixir(text)
-  expect(back.nodeData.children?.map(n => n.topic)).toEqual(['[^1] Footnote-like topic', 'Plain'])
+  expect(back.nodeData.children?.map(n => n.topic)).toEqual(['[^1] Footnote-like topic', '] ^n1: Looks like a group'])
   expect(back.groups?.length).toBe(1)
   expect(back.groups?.[0].label).toBe('Line 1\nLine 2')
   expect(back.groups?.[0].includeSubtree).toBe(true)

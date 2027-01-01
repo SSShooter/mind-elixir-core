@@ -56,8 +56,8 @@ export const plaintextExample = `- Root Node
     - Child Node 4-3 [^id8]
     - } Summary of all previous nodes
     - Child Node 4-4
-    - [^id6,^id7] Group Label
-    - [^id8]* Subtree Group {"stroke": "#e87a90", "padding": 16}
+    - ] ^id6,^id7: Group Label
+    - ]* ^id8: Subtree Group {"stroke": "#e87a90", "padding": 16}
 - > [^node-2-1] <-Link position is not restricted, as long as the id can be found during rendering-> [^id8]
 
 `
@@ -76,8 +76,8 @@ export const plaintextExample = `- Root Node
  *     - }:2 Summary of first two nodes
  *   - Child 2 [^id2]
  *     - > [^id1] <-label-> [^id2]
- *     - [^id1,^id2] Group label {"stroke": "#e87a90", "padding": 16}
- *     - [^id1]* Subtree group label
+ *     - ] ^id1,^id2: Group label {"stroke": "#e87a90", "padding": 16}
+ *     - ]* ^id1: Subtree group label
  *
  * When the plaintext contains more than one top-level node, a synthetic root
  * node is automatically created to wrap them as first-level children.
@@ -236,7 +236,7 @@ function parseStyleObject(styleStr: string): NodeObj['style'] | null {
 }
 
 /** Inverse of `escapeTopic`: restore escaped line breaks, backslashes and structural markers. */
-const unescapeTopic = (topic: string): string => topic.replace(/\\(n|\\|>|\}|\[)/g, (_match, ch) => (ch === 'n' ? '\n' : ch))
+const unescapeTopic = (topic: string): string => topic.replace(/\\(n|\\|>|\}|\]|\[)/g, (_match, ch) => (ch === 'n' ? '\n' : ch))
 
 const unescapeGroupLabel = (label: string): string => label.replace(/\\(n|\\)/g, (_match, ch) => (ch === 'n' ? '\n' : ch))
 
@@ -265,8 +265,8 @@ function parseLine(line: string): ParsedLine {
   } else if (content.startsWith('}')) {
     // Summary: }:2 label or } label
     return { type: 'summary', content: content.substring(1).trim() }
-  } else if (content.startsWith('[^')) {
-    // Group: [^id1,^id2] label {...} or [^id1,^id2]* label {...}
+  } else if (content.startsWith(']')) {
+    // Group: ] ^id1,^id2: label {...} or ]* ^id1,^id2: label {...}
     const group = parseGroup(content)
     if (group) return { type: 'group', group }
   }
@@ -393,32 +393,40 @@ function parseSummary(content: string, siblings: NodeObj[], parentId: string): S
 }
 
 function parseGroup(content: string): Group | null {
-  // Format: [^id1,^id2] label {"stroke": "#hex", "padding": 16}
-  // With subtree: [^id1,^id2]* label {"stroke": "#hex"}
-  const match = content.match(/^\[(\^[\w-]+(?:\s*,\s*\^[\w-]+)*)\](\*)?(?:\s+([\s\S]*))?$/)
+  // Format: ] ^id1,^id2: label {"stroke": "#hex", "padding": 16}
+  // With subtree: ]* ^id1,^id2: label {"stroke": "#hex"}
+  // Without label: ] ^id1,^id2 or ] ^id1,^id2 {"stroke": "#hex"}
+  const match = content.match(/^\](\*)?\s+(\^[\w-]+(?:\s*,\s*\^[\w-]+)*)(?:\s*:\s*([\s\S]*)|\s+(\{[^}]+\}))?$/)
   if (!match) return null
 
-  const nodeIds = match[1].split(',').map(part => part.trim().slice(1))
-  let includeSubtree: boolean | undefined = match[2] === '*' ? true : undefined
+  const nodeIds = match[2].split(',').map(part => part.trim().slice(1))
+  let includeSubtree: boolean | undefined = match[1] === '*' ? true : undefined
   let rest = (match[3] ?? '').trim()
   let padding: number | undefined
   let style: GroupStyle | undefined
 
-  const jsonMatch = rest.match(/(?:^|\s)(\{[^}]+\})\s*$/)
-  if (jsonMatch) {
-    const parsed = parseGroupOptions(jsonMatch[1])
-    if (parsed) {
+  const applyOptions = (optionsStr: string): boolean => {
+    const parsed = parseGroupOptions(optionsStr)
+    if (!parsed) return false
+    if (typeof parsed.padding === 'number') {
+      padding = parsed.padding
+    }
+    if (includeSubtree === undefined && typeof parsed.includeSubtree === 'boolean') {
+      includeSubtree = parsed.includeSubtree
+    }
+    const { padding: _p, includeSubtree: _i, ...restStyle } = parsed
+    if (Object.keys(restStyle).length > 0) {
+      style = restStyle as GroupStyle
+    }
+    return true
+  }
+
+  if (match[4]) {
+    applyOptions(match[4])
+  } else {
+    const jsonMatch = rest.match(/(?:^|\s)(\{[^}]+\})\s*$/)
+    if (jsonMatch && applyOptions(jsonMatch[1])) {
       rest = rest.substring(0, rest.length - jsonMatch[0].length).trim()
-      if (typeof parsed.padding === 'number') {
-        padding = parsed.padding
-      }
-      if (includeSubtree === undefined && typeof parsed.includeSubtree === 'boolean') {
-        includeSubtree = parsed.includeSubtree
-      }
-      const { padding: _p, includeSubtree: _i, ...restStyle } = parsed
-      if (Object.keys(restStyle).length > 0) {
-        style = restStyle as GroupStyle
-      }
     }
   }
 

@@ -23,7 +23,7 @@ class PtTree {
 /**
  * Escape a topic so it survives the line-based format:
  * - `\` and line breaks have syntactic meaning (escape sequences / record separator)
- * - a leading `>`, `}` or `[^` would turn the whole line into an arrow, summary, or group record
+ * - a leading `>`, `}` or `]` would turn the whole line into an arrow, summary, or group record
  *
  * The leading marker is escaped last, otherwise the backslash added here would
  * itself be doubled by the first replacement.
@@ -32,16 +32,18 @@ export const escapeTopic = (topic: string): string =>
   topic
     .replace(/\\/g, '\\\\')
     .replace(/\r?\n/g, '\\n')
-    .replace(/^(\s*)([>}]|\[\^)/, '$1\\$2')
+    .replace(/^(\s*)([>}\]])/, '$1\\$2')
 
 const escapeGroupLabel = (label: string): string => label.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n')
 
 function formatGroup(group: Group, getRefId: (id: string) => string): string {
+  const prefix = group.includeSubtree ? ']*' : ']'
   const refs = group.nodeIds.map(id => `^${getRefId(id)}`).join(',')
-  const subtreeMarker = group.includeSubtree ? '*' : ''
-  const parts = [`[${refs}]${subtreeMarker}`]
+  const parts = [prefix]
   if (group.label) {
-    parts.push(escapeGroupLabel(group.label))
+    parts.push(`${refs}: ${escapeGroupLabel(group.label)}`)
+  } else {
+    parts.push(refs)
   }
   const options: Record<string, unknown> = {}
   if (group.padding !== undefined) options.padding = group.padding
