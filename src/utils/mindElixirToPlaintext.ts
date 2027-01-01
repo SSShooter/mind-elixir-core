@@ -24,14 +24,15 @@ class PtTree {
  * Escape a topic so it survives the line-based format:
  * - `\` and line breaks have syntactic meaning (escape sequences / record separator)
  * - a leading `>`, `}` or `]` would turn the whole line into an arrow, summary, or group record
+ * - a trailing `[^id]` would be interpreted as a reference ID
  *
- * The leading marker is escaped last, otherwise the backslash added here would
- * itself be doubled by the first replacement.
+ * Structural markers are escaped after literal backslashes.
  */
 export const escapeTopic = (topic: string): string =>
   topic
     .replace(/\\/g, '\\\\')
     .replace(/\r?\n/g, '\\n')
+    .replace(/(\[\^[\w-]+\])(?=\s*$)/, '\\$1')
     .replace(/^(\s*)([>}\]])/, '$1\\$2')
 
 const escapeGroupLabel = (label: string): string => label.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n')

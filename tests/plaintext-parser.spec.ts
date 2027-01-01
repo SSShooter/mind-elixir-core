@@ -74,6 +74,34 @@ test('Backslashes are not swallowed by the escaping', () => {
   expect(result.nodeData.children?.map(c => c.topic)).toEqual(['path\\to\\file', 'tail\nslash'])
 })
 
+test('Literal reference-like suffixes survive plaintext round-trip', () => {
+  const topics = ['Read [^note]', '[^solo]', String.raw`path\[^tag]`]
+  const data = {
+    nodeData: {
+      id: 'root',
+      topic: 'Root',
+      children: topics.map((topic, i) => ({ id: String(i), topic })),
+    },
+  }
+  const text = mindElixirToPlaintext(data as any)
+  const back = plaintextToMindElixir(text)
+  expect(back.nodeData.children?.map(node => node.topic)).toEqual(topics)
+  expect(back.nodeData.children?.every(node => !node.metadata)).toBe(true)
+  expect(mindElixirToPlaintext(back)).toBe(text)
+})
+
+test('An escaped reference suffix is literal but unescaped metadata still works', () => {
+  const data = plaintextToMindElixir(
+    ['- Root', String.raw`  - Read \[^note]`, String.raw`  - Path\\[^actual] {"color":"red"}`].join('\n')
+  )
+  const [literal, referenced] = data.nodeData.children!
+  expect(literal.topic).toBe('Read [^note]')
+  expect(literal.metadata).toBeUndefined()
+  expect(referenced.topic).toBe('Path\\')
+  expect((referenced.metadata as NodePlaintextMeta).refId).toBe('actual')
+  expect(referenced.style).toEqual({ color: 'red' })
+})
+
 test('Topics starting with > or } and arrow labels containing - survive the round-trip', () => {
   const data = {
     nodeData: {
