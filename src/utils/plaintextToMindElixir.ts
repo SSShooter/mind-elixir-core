@@ -238,7 +238,7 @@ function parseStyleObject(styleStr: string): NodeObj['style'] | null {
 /** Inverse of `escapeTopic`: restore escaped line breaks, backslashes and structural markers. */
 const unescapeTopic = (topic: string): string => topic.replace(/\\(n|\\|>|\}|\]|\[)/g, (_match, ch) => (ch === 'n' ? '\n' : ch))
 
-const unescapeGroupLabel = (label: string): string => label.replace(/\\(n|\\)/g, (_match, ch) => (ch === 'n' ? '\n' : ch))
+const unescapeGroupLabel = (label: string): string => label.replace(/\\(n|\\|\{)/g, (_match, ch) => (ch === 'n' ? '\n' : ch))
 
 // A backslash escapes the marker unless it is itself escaped.
 function isEscaped(text: string, index: number): boolean {
