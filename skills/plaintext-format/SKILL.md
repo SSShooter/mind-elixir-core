@@ -30,12 +30,13 @@ The plaintext format uses indentation-based syntax similar to Markdown lists. Ea
 
 ### Escaping
 
-A topic that starts with `>` or `}` would be read as a link or summary line. Escape the leading character with a backslash:
+A topic that starts with `>`, `}`, or `]` would be read as a link, summary, or group line. Escape the leading character with a backslash:
 
 ```text
 - Root
   - \> quoted reply
   - \} closing brace
+  - \] closing bracket
 ```
 
 Backslashes (`\\`) and line breaks (`\n`) inside a topic are escaped the same way when exporting, and restored on import. A literal reference-like suffix must also be escaped, e.g. `- Read \[^note]`, to keep `Read [^note]` as the topic rather than assigning a reference ID.
@@ -154,7 +155,38 @@ Attach single-line or multi-line notes to any node using indented blockquote lin
 - At most one space immediately after `>` is stripped per line (CommonMark blockquote rule), so leading indentation and trailing spaces inside notes are preserved.
 - Represent a blank line inside a multi-line note with a bare `>`.
 
-### 2.6 Complete Example
+### 2.6 Node Groups
+
+Visually group one or more referenced nodes (including across branches) using the `]` prefix:
+
+```text
+- Root
+  - Branch A
+    - Node A1 [^a1]
+    - Node A2 [^a2]
+    - ] ^a1,^a2: Core Pair
+  - Branch B [^b]
+    - Node B1 [^b1]
+    - ]* ^b: Whole Branch B {"stroke": "#e87a90", "padding": 16}
+  - ]* ^a1,^b1: Cross Branch {"fill": "rgba(0,0,0,0.05)", "borderRadius": 12}
+  - ] ^a2
+  - ] ^a1,^a2 {"stroke": "#3366ff"}
+```
+
+**Formats:**
+
+- `] ^id1,^id2: Label` - Group the referenced nodes with a label
+- `]* ^id1: Label` - Group the referenced nodes including their subtrees (`includeSubtree: true`)
+- `] ^id1,^id2` or `] ^id1,^id2 {"stroke": "#3366ff"}` - Group without a label (colon omitted)
+- Optional trailing JSON object for `padding` and group style properties (e.g., `stroke`, `fill`, `borderRadius`)
+
+**Rules:**
+
+- Node references are comma-separated with a leading `^` (`^id1,^id2`; spaces around `,` and `:` are allowed when authoring).
+- `]*` enables `includeSubtree: true` (JSON `"includeSubtree": true` is also accepted on import and normalized to `]*` on export).
+- Groups can be placed at any level (including root level) as long as the referenced node IDs exist in the document.
+
+### 2.7 Complete Example
 
 ```text
 - Project Planning
@@ -172,6 +204,7 @@ Attach single-line or multi-line notes to any node using indented blockquote lin
     - Deployment
   - > [^phase1] (50,0) >-Leads to-> (-50,0) [^phase2]
   - > [^phase2] >-Leads to-> [^phase3]
+  - ]* ^phase1,^phase2: Core Delivery {"stroke": "#3298db", "padding": 16}
 ```
 
 ## 3. Conversion API
@@ -317,6 +350,8 @@ function safeParse(plaintext: string): MindElixirData | null {
 | Summary (all)      | `} Summary text`            | `} Overview`                  |
 | Summary (N nodes)  | `}:N Summary text`          | `}:3 Last three items`        |
 | Node Note          | `> Note text` (indented, no `-`) | `  > Single or multi-line note` |
+| Group              | `] ^id1,^id2: Label {opts}` | `] ^a,^b: Core Pair {"stroke": "#e87a90"}` |
+| Subtree Group      | `]* ^id1: Label {opts}`     | `]* ^b: Whole Branch`         |
 
 ## 8. TypeScript Types
 
